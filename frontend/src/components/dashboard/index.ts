@@ -1,0 +1,10 @@
+export { DashboardPage } from './DashboardPage';
+export { FinancialOverview } from './FinancialOverview';
+export { FinancialHealthGauge } from './FinancialHealthGauge';
+export { FinancialBehaviorRadar } from './FinancialBehaviorRadar';
+export { ExpenseBreakdown } from './ExpenseBreakdown';
+export { IncomeOverview } from './IncomeOverview';
+export { GoalAnalysis } from './GoalAnalysis';
+export { SavingsProjectionChart } from './SavingsProjectionChart';
+export { SavingsProjectionTable } from './SavingsProjectionTable';
+export { AIAdvisorPanel } from './AIAdvisorPanel';
