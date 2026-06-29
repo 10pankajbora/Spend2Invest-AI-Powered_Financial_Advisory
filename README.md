@@ -1,15 +1,16 @@
-# Spend2Invest - AI-Powered Financial Advisory Platform
+# Spend2Invest - AI-Powered Financial Advisory
 
-A full-stack application that provides personalized financial advice, goal tracking, and health scoring using machine learning and large language models.
+A full-stack application that provides personalized financial advice, goal tracking, and health scoring using Google's Gemini large language model.
 
 ---
 
 ## ✨ Features
 
 -   **Comprehensive Financial Analysis**: Input your income and expenses to receive a detailed breakdown of your financial health.
--   **Personalized Metrics**: Get key insights like your predicted saving rate, financial health score, and goal success probability.
+-   **Personalized Metrics**: Get key insights like your predicted saving rate, financial health score, and goal success probability, powered by pre-trained ML models.
 -   **Goal-Oriented Planning**: Set financial goals and get an estimated timeline and feasibility status.
--   **AI-Powered Advisor**: Chat with an AI advisor (powered by Ollama) for dynamic, context-aware financial suggestions.
+-   **AI-Powered Advisor**: Chat with an AI advisor (powered by Google Gemini) for dynamic, context-aware financial suggestions.
+-   **Downloadable PDF Reports**: Generate and download a full PDF report of your financial analysis, including your chat history with the AI advisor.
 -   **Containerized Deployment**: Easily run the entire application stack (frontend and backend) using Docker Compose.
 
 ## 🏛️ Architecture
@@ -26,7 +27,7 @@ The application follows a client-server architecture:
 3.  **Backend Processing**:
     -   The backend validates the input.
     -   It uses pre-trained Scikit-learn and XGBoost models to calculate metrics like financial health score and saving rate.
-    -   For AI advice, it constructs a prompt and queries a locally running Ollama instance.
+    -   For AI advice, it constructs a prompt and queries the Google Gemini API.
 4.  **API Response**: The backend returns a JSON object containing the full financial analysis.
 5.  **Display**: The frontend receives the JSON response and dynamically renders the dashboard components.
 
@@ -34,13 +35,12 @@ The application follows a client-server architecture:
 
 | Area       | Technologies                                           |
 | :--------- | :----------------------------------------------------- |
-| **Backend**  | Python, FastAPI, Uvicorn, Scikit-learn, XGBoost, Pandas|
+| **Backend**  | Python, FastAPI, Uvicorn, Scikit-learn, XGBoost, Google Gemini API|
 | **Frontend** | React, TypeScript, Vite, Axios                         |
 | **Deployment**| Docker, Docker Compose                                 |
-| **AI/ML**    | Ollama (for LLM), Scikit-learn, XGBoost                |
+| **AI/ML**    | Google Gemini, Scikit-learn, XGBoost                |
 
 ## Project Structure
-## 🖼️ Screenshots
 
 ```
 project/
@@ -52,7 +52,8 @@ project/
 │   │   ├── hooks/       # Custom hooks
 │   │   ├── services/    # API service (Axios)
 │   │   └── types/       # TypeScript types
-│   ├── .env             # Environment variables
+│   ├── .dockerignore    # Docker ignore file
+│   ├── .env.local       # Local environment variables
 │   └── package.json
 │
 └── backend/
@@ -83,75 +84,67 @@ project/
     │   ├── __init__.py
     │   └── test_advisory_endpoint.py
     │
-    ├── .env                        # Environment variables for the backend
+    ├── .dockerignore               # Docker ignore file
+    ├── .env                        # Environment variables (for Docker)
     ├── Dockerfile                  # Docker configuration for the backend
-    └── requirements.txt            # Python dependencies
+    └── requirements.txt            # Python dependencies 
 
 ```
-*(Add screenshots of your application dashboard here)*
+
 
 ## Quick Start
-## ⚙️ Installation
-
-### Backend (FastAPI)
 ### Prerequisites
 
-```bash
-cd backend
-pip install -r requirements.txt
-python app.py
-```
 -   Node.js (v18 or higher)
 -   Python (v3.11 or higher)
--   Ollama (Optional, for the AI Advisor feature)
+-   A Google Gemini API Key
 
-Backend runs on http://localhost:8000
 ### Local Setup
 
-### Frontend (React)
 1.  **Clone the repository**
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-2.  **Start the Backend** (in a new terminal):
+2.  **Set up Backend Environment**
+    -   Navigate to the `backend` directory.
+    -   Create a `.env` file and add your Gemini API key:
+        ```
+        GEMINI_API_KEY=your_api_key_here
+        ```
+3.  **Start the Backend** (in a new terminal):
     ```bash
     cd backend
     pip install -r requirements.txt
     uvicorn app.main:app --reload
     ```
     The backend will run on `http://localhost:8000`.
-
-Frontend runs on http://localhost:5173
-3.  **Start the Frontend** (in another terminal):
+4.  **Start the Frontend** (in another terminal):
     ```bash
     cd frontend
     npm install
     npm run dev
     ```
     The frontend will run on `http://localhost:5173`.
-
-## API Endpoint
 ## 🐳 Docker Setup
 
-**POST** `/api/financial-advisory`
 This is the easiest way to get the entire application running.
 
-### Request Body
 ### Prerequisites
 
 -   Docker and Docker Compose
 
 ### Running with Docker Compose
 
-1.  **Build and run the containers:**
+1.  **Create Environment File**:
+    - In the project root, create a `.env` file.
+    - Add your Gemini API key to this file:
+      ```
+      GEMINI_API_KEY=your_api_key_here
+      ```
+
+2.  **Build and run the containers:**
     ```sh
     docker-compose up --build
     ```
 
-2.  **Access the application:**
+3.  **Access the application:**
     -   **Frontend**: http://localhost:5173
     -   **Backend API Docs**: http://localhost:8000/docs
 
@@ -163,28 +156,15 @@ The backend exposes the following endpoints, documented via Swagger UI at `http:
 
 Calculates financial metrics and provides advisory based on user's financial data.
 
-**Request Body:**
-
 ```json
 {
-  "income": {
-    "Salary": 100000,
-    "Investment_Income": 10000,
-    "Other_Income": 5000
-  },
-  "expenses": {
-    "Staples": 15000,
-    "Nutrition_Supplements": 2000,
-    "Housing": 25000,
-    "Clothing": 5000,
-    "Insurance": 8000,
-    "Convenience_Consumption": 6000,
-    "Secondary_Goods": 4000,
-    "Non_Essential_Spending": 8000,
-    "Social_Cultural": 5000
-  },
-  "income": { "Salary": 100000, "Investment_Income": 10000, "Other_Income": 5000 },
-  "expenses": { "Staples": 15000, "Housing": 25000, ... },
+  "Salary": 50000,
+  "Investment_Income": 2000,
+  "Other_Income": 1000,
+  "Housing": 12000,
+  "Staples": 8000,
+  "Taxes": 3000,
+  "monthly_savings_goal": 10000,
   "goal_target": 600000,
   "goal_months": 12
 }

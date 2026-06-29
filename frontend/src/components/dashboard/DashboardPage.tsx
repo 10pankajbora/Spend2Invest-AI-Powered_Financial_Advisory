@@ -12,7 +12,7 @@ import { SavingsProjectionTable } from './SavingsProjectionTable';
 import { AIAdvisorPanel } from './AIAdvisorPanel';
 import { AIAdvisorChat } from './AIAdvisorChat';
 import { FinancialSimulator } from './FinancialSimulator';
-import { IncomeData, ExpenseData, FinancialAdvisoryResponse, FinancialAdvisoryRequest } from '../../types/api';
+import { IncomeData, ExpenseData, FinancialAdvisoryResponse, FinancialAdvisoryRequest, AIAdvice } from '../../types/api';
 import { useFinancialAdvisory } from '../../hooks/useFinancialAdvisory';
 import { financialApi } from '../../services/api';
 import { ScenarioPlanner } from './ScenarioPlanner';
@@ -69,12 +69,19 @@ interface ScenarioResult {
   impact: string;
 }
 
+interface ChatTranscriptEntry {
+  prompt: string;
+  response: string;
+}
+
 function DashboardContent() {
   const { isDark, toggleTheme } = useTheme();
   const [showDashboard, setShowDashboard] = useState(false);
   const { data: apiData, income: storedIncome, expenses: storedExpenses, isLoading, error, fetchData, reset } = useFinancialAdvisory();
-  const [localData, setLocalData] = useState<{ financial: FinancialAdvisoryResponse; income: IncomeData; expenses: ExpenseData; advice: string; } | null>(null);
+  const [localData, setLocalData] = useState<{ financial: FinancialAdvisoryResponse; income: IncomeData; expenses: ExpenseData; advice: AIAdvice;} | null>(null);
   const [scenarioResult, setScenarioResult] = useState<ScenarioResult | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [chatTranscript, setChatTranscript] = useState<ChatTranscriptEntry[]>([]);
 
   const clearScenario = () => {
     setScenarioResult(null);
@@ -116,16 +123,29 @@ function DashboardContent() {
   : null;
 
   // Use backend's AI_Advice (from Ollama) if available, otherwise fall back to local generation
-  const dashboardData = formattedApiData && storedIncome && storedExpenses
-    ? { 
-        financial: formattedApiData, 
-        income: storedIncome, 
-        expenses: storedExpenses, 
-        advice: hasStructuredAdvice(formattedApiData.AI_Advice)
-          ? formattedApiData.AI_Advice
-          : generateAIAdvice(formattedApiData)
+  const dashboardData =
+  formattedApiData && storedIncome && storedExpenses
+    ? {
+        financial: formattedApiData as FinancialAdvisoryResponse,
+        income: storedIncome,
+        expenses: storedExpenses,
+        advice: formattedApiData.AI_Advice ?? null,
       }
     : localData;
+
+  const aiAdvice: AIAdvice =
+    dashboardData?.financial.AI_Advice ??
+    dashboardData?.advice ?? {
+      summary: "AI advice is currently unavailable.",
+      spending_advice: ["No spending advice available at the moment."],
+      savings_advice: [],
+      risk_assessment: "",
+      investment_suggestion: [],
+      priority: "N/A",
+      overall_rating: "N/A",
+      confidence: "N/A",
+    };
+
 
   const [formData, setFormData] = useState<FormData>({
     salary: '50000',
@@ -187,6 +207,7 @@ function DashboardContent() {
       "5_year": monthlySaving * 60,
     };
 
+
     const financial: FinancialAdvisoryResponse = {
       Persona: persona,
       Predicted_Saving_Rate: savingRate,
@@ -200,11 +221,42 @@ function DashboardContent() {
       Net_Worth_Forecast: netWorthForecast,
     };
 
-    return { financial, income, expenses, advice: generateAIAdvice(financial) };
+    return {
+      financial,
+      income,
+      expenses,
+      advice: {
+          summary:
+              "Financial analysis generated locally.",
+
+          spending_advice: [
+              financial.Deduction_Plan.Message
+          ],
+
+          savings_advice: [
+              `Estimated monthly saving ₹${financial.Goal_Projection.Estimated_Monthly_Saving.toLocaleString()}`
+          ],
+
+          risk_assessment:
+              "Backend AI recommendation unavailable.",
+
+          investment_suggestion: [
+              "Maintain emergency fund.",
+              "Invest surplus monthly."
+          ],
+
+          priority: "Medium",
+
+          overall_rating: "Good",
+
+          confidence: "Local"
+      }
+  }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setChatTranscript([]);
     const request = buildFinancialRequest(formData);
 
     const income: IncomeData = { Salary: request.Salary, Investment_Income: request.Investment_Income, Other_Income: request.Other_Income };
@@ -225,26 +277,39 @@ function DashboardContent() {
     reset();
     setLocalData(null);
     setScenarioResult(null);
+    setChatTranscript([]);
   };
 
   const downloadReport = async () => {
-    try {
-      const request = buildFinancialRequest(formData);
+    if (!dashboardData) {
+      alert("Dashboard data is not available. Please generate an analysis first.");
+      return;
+    }
 
-      const pdfBlob = await financialApi.generateReport(request);
+    setIsDownloading(true);
+    try {
+      const reportPayload = {
+        analysis_result: dashboardData.financial,
+        input_data: buildFinancialRequest(formData),
+        chat_history: chatTranscript,
+      };
+
+      const pdfBlob = await financialApi.generateReport(reportPayload);
 
       const url = window.URL.createObjectURL(pdfBlob);
       const link = document.createElement("a");
       link.href = url;
       link.download = "Spend2Invest_Report.pdf";
+      document.body.appendChild(link);
       link.click();
-
-      // Clean up the URL object
+      document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (error: any) {
       console.error('Error downloading report:', error);
       const errorMessage = error.message || 'Failed to download report. Please try again.';
       alert(`Error: ${errorMessage}`);
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -592,13 +657,14 @@ function DashboardContent() {
             {/* AI Advisor */}
 
             <section className="mb-5">
-              <AIAdvisorPanel
-                advice={dashboardData.advice}
-              />
+              <AIAdvisorPanel advice={aiAdvice} />
             </section>
 
             <section className="mt-5 mb-5">
-              <AIAdvisorChat financialContext={dashboardData.financial} />
+              <AIAdvisorChat
+                financialContext={dashboardData.financial}
+                onTranscriptChange={setChatTranscript}
+              />
             </section>
 
             <div className="text-center mb-4">
@@ -606,8 +672,16 @@ function DashboardContent() {
                 <button onClick={handleReset} className="btn btn-outline-secondary rounded-pill" style={{ color: isDark ? '#cbd5e1' : '#475569', borderColor: isDark ? '#334155' : '#e5e7eb', padding: '12px 28px' }} >
                   Start New Analysis
                 </button>
-                <button onClick={downloadReport} className="btn rounded-pill d-flex align-items-center gap-2" style={{ background: 'linear-gradient(135deg, rgb(16, 185, 129), rgb(59, 130, 246))', color: '#ffffff', border: 'none', padding: '12px 28px' }}>
-                  <Download size={18} /> Download Full Report
+                <button onClick={downloadReport} disabled={isDownloading} className="btn rounded-pill d-flex align-items-center gap-2" style={{ background: 'linear-gradient(135deg, rgb(16, 185, 129), rgb(59, 130, 246))', color: '#ffffff', border: 'none', padding: '12px 28px' }}>
+                  {isDownloading ? (
+                    <>
+                      <Loader2 size={18} className="spin" /> Generating Report...
+                    </>
+                  ) : (
+                    <>
+                      <Download size={18} /> Download Full Report
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -633,49 +707,20 @@ function formatNumber(value: number): string {
   return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(value);
 }
 
-function hasStructuredAdvice(advice?: string): advice is string {
-  if (!advice?.trim()) {
-    return false;
-  }
 
   // Make the check more resilient to LLM formatting variations.
   // Instead of exact matches, look for the core concepts.
-  const requiredHeaders = [
-    /Financial Summary/i,
-    /Spending Advice/i,
-    /Savings Advice/i,
-    /Risk Assessment/i,
-    /Investment Suggestion/i,
-  ];
+  // const requiredHeaders = [
+  //   /Financial Summary/i,
+  //   /Spending Advice/i,
+  //   /Savings Advice/i,
+  //   /Risk Assessment/i,
+  //   /Investment Suggestion/i,
+  // ];
 
-  return requiredHeaders.every(headerRegex => headerRegex.test(advice));
-}
+  // return requiredHeaders.every(headerRegex => headerRegex.test(advice));
 
-function generateAIAdvice(data: FinancialAdvisoryResponse): string {
-  const summary: string[] = [];
-  summary.push(`You have a "${data.Persona}" financial profile with a health score of ${data.Financial_Health_Score.toFixed(1)} out of 100.`);
-  if (data.Goal_Success_Probability >= 70) {
-    summary.push(`Your goal has a ${data.Goal_Success_Probability.toFixed(1)}% probability of success, which is promising.`);
-  } else if (data.Goal_Success_Probability >= 50) {
-    summary.push(`Your goal has a moderate ${data.Goal_Success_Probability.toFixed(1)}% success probability. With some adjustments, you can improve this significantly.`);
-  } else {
-    summary.push(`Your goal has a ${data.Goal_Success_Probability.toFixed(1)}% success probability. Focused adjustments can improve this outcome.`);
-  }
 
-  const investmentSuggestion = data.Persona === 'High'
-    ? 'Consider directing incremental savings into diversified investment options for long-term growth.'
-    : data.Persona === 'Medium'
-      ? 'Consider a balanced, diversified approach after establishing an adequate savings buffer.'
-      : 'Prioritize stable savings and an emergency fund before considering higher-risk investments.';
-
-  return [
-    `**Financial Summary:** ${summary.join(' ')}`,
-    `**Spending Advice:** ${data.Deduction_Plan?.Message || 'Review discretionary expenses and identify sustainable reductions.'}`,
-    `**Savings Advice:** With the recommended adjustments, you can work toward your goal in approximately ${data.Goal_Projection.Estimated_Time_To_Reach_Goal}.`,
-    '**Risk Assessment:** Maintain an emergency fund and review progress regularly so unexpected expenses do not derail the goal.',
-    `**Investment Suggestion:** ${investmentSuggestion}`,
-  ].join('\n\n');
-}
 
 export function DashboardPage() {
   return (

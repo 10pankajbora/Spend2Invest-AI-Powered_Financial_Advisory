@@ -1,8 +1,9 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from app.schemas.request_schema import FinancialInput
-from app.services.advisory_service import run_financial_advisory
+from app.schemas.report_schema import ReportRequest
 from app.services.report_service import generate_report
+from app.services.advisory_service import run_financial_advisory
 
 
 router = APIRouter()
@@ -20,14 +21,13 @@ def financial_advisory(data: FinancialInput):
     
     
 @router.post("/generate-report")
-def generate_report_api(data: FinancialInput):
+def generate_report_api(data: ReportRequest):
     try:
-        result = run_financial_advisory(data.dict())
-
         pdf_path = generate_report(
-            result,
+            data.analysis_result,
             "Spend2Invest_Report.pdf",
-            input_data=data.dict()
+            input_data=data.input_data.dict(),
+            chat_history=[entry.dict() for entry in data.chat_history] if data.chat_history else None,
         )
 
         return FileResponse(
@@ -37,5 +37,5 @@ def generate_report_api(data: FinancialInput):
         )
     except Exception as e:
         print(f"Report generation error: {str(e)}")
-        return {"error": f"Failed to generate report: {str(e)}"}
+        raise HTTPException(status_code=500, detail=f"Failed to generate report: {str(e)}")
     

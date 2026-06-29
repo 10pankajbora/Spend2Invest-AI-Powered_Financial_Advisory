@@ -20,6 +20,17 @@ export interface FinancialAdvisoryRequest {
   months: number;
 }
 
+export interface ChatTranscriptEntry {
+  prompt: string;
+  response: string;
+}
+
+export interface DashboardReportRequest {
+  analysis_result: FinancialAdvisoryResponse;
+  input_data: FinancialAdvisoryRequest;
+  chat_history?: ChatTranscriptEntry[];
+}
+
 // Keep for backward compatibility with local calculations
 export interface IncomeData {
   Salary: number;
@@ -37,6 +48,8 @@ export interface ExpenseData {
   Secondary_Goods: number;
   Non_Essential_Spending: number;
   Social_Cultural: number;
+  Taxes?: number;
+  Discretionary_Spending?: number;
 }
 
 // Response Types
@@ -80,9 +93,10 @@ export interface FinancialAdvisoryResponse {
   Deduction_Plan: DeductionPlan;
   Goal_Projection: GoalProjection;
   Saving_Projection_Table: ProjectionRow[];
-  AI_Advice?: string;
+  AI_Advice?: AIAdvice;
   Net_Worth_Forecast?: NetWorthForecast;
 }
+
 
 // Error Types
 
@@ -90,25 +104,6 @@ export interface ApiError {
   detail: string;
 }
 
-// AI Advisor Types
-
-export interface AIAdvisorRequest {
-  user_input: string;
-  persona: 'Low' | 'Medium' | 'High';
-  predicted_saving_rate: number;
-  financial_health_score: number;
-  goal_success_probability: number;
-  goal_target: number;
-  goal_months: number;
-  goal_feasibility: string;
-  estimated_monthly_saving: number;
-  estimated_time_to_goal: string;
-  deduction_plan: string;
-}
-
-export interface AIAdvisorResponse {
-  AI_Advice: string;
-}
 
 export interface ChatRequest {
   question: string;
@@ -160,6 +155,41 @@ export interface NetWorthForecast {
   "3_year": number;
   "5_year": number;
 }
+
+// AI Advisor Types
+
+export interface AIAdvisorRequest {
+  user_input: string;
+  persona: 'Low' | 'Medium' | 'High';
+  predicted_saving_rate: number;
+  financial_health_score: number;
+  goal_success_probability: number;
+  goal_target: number;
+  goal_months: number;
+  goal_feasibility: string;
+  estimated_monthly_saving: number;
+  estimated_time_to_goal: string;
+  deduction_plan: string;
+}
+export interface AIAdvice {
+  summary: string;
+
+  spending_advice: string[];
+
+  savings_advice: string[];
+
+  risk_assessment: string;
+
+  investment_suggestion: string[];
+
+  priority: string;
+
+  overall_rating: string;
+
+  confidence: string;
+}
+
+export type AIAdvisorResponse = AIAdvice;
 
 export interface SimulationResponse {
   before: SimulationMetrics;

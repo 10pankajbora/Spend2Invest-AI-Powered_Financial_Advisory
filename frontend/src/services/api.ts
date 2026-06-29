@@ -2,6 +2,7 @@ import axios, { AxiosInstance, AxiosError } from 'axios';
 import {
   FinancialAdvisoryRequest,
   FinancialAdvisoryResponse,
+  DashboardReportRequest,
   AIAdvisorRequest,
   AIAdvisorResponse,
   ChatRequest,
@@ -41,7 +42,7 @@ export const financialApi = {
     return response.data;
   },
 
-  generateReport: async (data: FinancialAdvisoryRequest): Promise<Blob> => {
+  generateReport: async (data: DashboardReportRequest): Promise<Blob> => {
     const response = await apiClient.post('/generate-report', data, {
       responseType: 'blob',
     });

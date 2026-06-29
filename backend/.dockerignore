@@ -1,12 +1,19 @@
-# Docker-related
-Dockerfile
-.dockerignore
-
-# Node.js
-node_modules
-package.json
-package-lock.json
-
-# Python
+# Virtual environment
 .venv
+venv
+env
+
+# Python cache
 __pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+
+# Environment files
+.env
+*.env.local

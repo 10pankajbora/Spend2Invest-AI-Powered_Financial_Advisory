@@ -10,8 +10,8 @@ SCENARIOS = {
     "job_loss": {
         "salary_change": -100,
         "housing_change": 0,
-        "investment_change": 0,
-        "non_essential_change": -50,
+        "investment_change": -100,
+        "non_essential_change": -80,
     },
 
     "home_loan": {

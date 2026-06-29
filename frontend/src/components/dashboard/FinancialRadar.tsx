@@ -7,6 +7,7 @@ import {
   Filler,
   Tooltip,
   Legend,
+  ChartOptions,
 } from 'chart.js';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -55,7 +56,7 @@ export function FinancialBehaviorRadar({ persona }: FinancialRadarProps) {
     ],
   };
 
-  const options = {
+  const options: ChartOptions<'radar'> = {
     maintainAspectRatio: false,
     responsive: true,
     scales: {
@@ -64,7 +65,7 @@ export function FinancialBehaviorRadar({ persona }: FinancialRadarProps) {
         grid: { color: isDark ? '#334155' : '#e2e8f0' },
         pointLabels: {
           color: isDark ? '#e2e8f0' : '#334155',
-          font: { size: 13, weight: '600' },
+          font: { size: 13, weight: 'bold' },
         },
         ticks: {
           display: false,

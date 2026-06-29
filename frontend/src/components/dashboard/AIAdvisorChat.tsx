@@ -6,12 +6,33 @@ import { FinancialAdvisoryResponse } from '../../types/api';
 
 interface AIAdvisorChatProps {
   financialContext: FinancialAdvisoryResponse;
+  onTranscriptChange?: (transcript: Array<{ prompt: string; response: string }>) => void;
 }
 
 interface ChatMessage {
   id: number;
   role: 'user' | 'assistant';
   content: string;
+}
+
+function extractAssistantMessage(payload: unknown): string {
+  if (typeof payload === 'string') {
+    return payload;
+  }
+
+  if (payload && typeof payload === 'object') {
+    const data = payload as { answer?: unknown; response?: unknown };
+
+    if (typeof data.answer === 'string') {
+      return data.answer;
+    }
+
+    if (typeof data.response === 'string') {
+      return data.response;
+    }
+  }
+
+  return 'Sorry, I am unable to answer right now.';
 }
 
 const suggestedQuestions = [
@@ -22,7 +43,7 @@ const suggestedQuestions = [
   'Can I retire early?',
 ];
 
-export function AIAdvisorChat({ financialContext }: AIAdvisorChatProps) {
+export function AIAdvisorChat({ financialContext, onTranscriptChange }: AIAdvisorChatProps) {
   const { isDark } = useTheme();
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -34,6 +55,24 @@ export function AIAdvisorChat({ financialContext }: AIAdvisorChatProps) {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isSending]);
+
+  useEffect(() => {
+    const transcript: Array<{ prompt: string; response: string }> = [];
+
+    for (let index = 0; index < messages.length; index += 2) {
+      const userMessage = messages[index];
+      const assistantMessage = messages[index + 1];
+
+      if (userMessage?.role === 'user' && assistantMessage?.role === 'assistant') {
+        transcript.push({
+          prompt: userMessage.content,
+          response: assistantMessage.content,
+        });
+      }
+    }
+
+    onTranscriptChange?.(transcript);
+  }, [messages, onTranscriptChange]);
 
   const sendQuestion = async (text: string) => {
     const trimmedQuestion = text.trim();
@@ -54,7 +93,7 @@ export function AIAdvisorChat({ financialContext }: AIAdvisorChatProps) {
       });
       setMessages(current => [
         ...current,
-        { id: ++messageId.current, role: 'assistant', content: response.response },
+        { id: ++messageId.current, role: 'assistant', content: extractAssistantMessage(response.response) },
       ]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to get a response. Please try again.');
